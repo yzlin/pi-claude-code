@@ -192,6 +192,36 @@ test("keeps an image scale note that is already in Pi's history", () => {
   ]);
 });
 
+test("keeps Claude Code's placeholder for an image it removed at the request limit", () => {
+  const image = (data: string): Block => ({ type: "image", source: { type: "base64", media_type: "image/png", data } });
+  const removed = text(
+    "[media removed: request limit. You have already seen this, and what you concluded from it still stands. It made room for newer images and documents.]",
+  );
+  const frames = framesFor([
+    { role: "user", content: [text("look"), image("a")] },
+    { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "read", input: {} }] },
+    {
+      role: "user",
+      content: [{ type: "tool_result", tool_use_id: "t1", content: [text("old"), image("b"), text("new"), image("c")] }],
+    },
+  ]);
+  const rewritten = rewrite(
+    [
+      { role: "user", content: [text(memory), text("look"), removed] },
+      { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "read", input: {} }] },
+      {
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: "t1", content: [text("old"), removed, text("new"), image("c")] }],
+      },
+    ],
+    frames,
+  );
+  assert.deepEqual(rewritten[0]?.content, [text("look"), removed]);
+  assert.deepEqual(rewritten[2]?.content, [
+    { type: "tool_result", tool_use_id: "t1", content: [text("old"), removed, text("new"), image("c")] },
+  ]);
+});
+
 test("keeps user-authored reminder-like text and ordinary output unchanged", () => {
   const canonical = [
     { role: "user", content: [text("<system-reminder>mine</system-reminder>"), text("inspect")] },

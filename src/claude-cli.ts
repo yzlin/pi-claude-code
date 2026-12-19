@@ -743,6 +743,16 @@ function isImageScaleNote(block: unknown): boolean {
   );
 }
 
+/** Claude Code's stand-in for an older image it removed to keep the request under its size limit. */
+function isRemovedMediaNote(block: unknown): boolean {
+  return (
+    isBlock(block) &&
+    block.type === "text" &&
+    typeof block.text === "string" &&
+    block.text.startsWith("[media removed: request limit.")
+  );
+}
+
 /**
  * Rebuild native user content from Pi's canonical blocks. Claude Code adds
  * reminders (auto-memory, account context, attachments) to user messages and
@@ -750,6 +760,8 @@ function isImageScaleNote(block: unknown): boolean {
  * blocks are matched in order to Claude Code's blocks by type, and anything
  * Claude Code added is dropped. Images are the exception: Claude Code may
  * downscale them and add a coordinate note, so its copies are kept.
+ * When a request grows past its size limit, Claude Code replaces older images
+ * with a "[media removed: request limit…]" note; that note stands in for the image.
  */
 function alignCanonicalContent(canonical: unknown[], wire: unknown[], where: string): unknown[] {
   const output: unknown[] = [];
@@ -760,14 +772,17 @@ function alignCanonicalContent(canonical: unknown[], wire: unknown[], where: str
       (candidate, position) =>
         position >= cursor &&
         isBlock(candidate) &&
-        candidate.type === block.type &&
-        (block.type !== "tool_result" || candidate.tool_use_id === block.tool_use_id),
+        ((candidate.type === block.type &&
+          (block.type !== "tool_result" || candidate.tool_use_id === block.tool_use_id)) ||
+          (block.type === "image" && isRemovedMediaNote(candidate))),
     );
     if (index < 0) throw new Error(`Claude Code request lost a ${String(block.type)} block in ${where}`);
     const native = wire[index] as ContentBlock;
     cursor = index + 1;
 
-    if (block.type === "image") {
+    if (block.type === "image" && native.type !== "image") {
+      output.push(withoutCacheControl(native));
+    } else if (block.type === "image") {
       output.push(withoutCacheControl(native));
       // Keep a note Claude Code added; a note already in Pi's history matches on its own turn.
       if (isImageScaleNote(wire[cursor]) && !isImageScaleNote(canonical[canonicalIndex + 1])) {
