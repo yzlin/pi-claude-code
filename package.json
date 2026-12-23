@@ -33,7 +33,7 @@
     "test": "node --test tests/*.test.ts",
     "check": "tsc --noEmit",
     "check:roam": "tsc -p roam --noEmit && pi-roam plugin check roam",
-    "test:roam": "npm run check:roam && npm run test:roam:server && npm run test:roam:page",
+    "test:roam": "bun run check:roam && bun run test:roam:server && bun run test:roam:page",
     "test:roam:server": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit roam-tests/*.test.ts",
     "test:roam:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=30000 --test-force-exit roam-tests/*.test.tsx",
     "live:roam": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-force-exit roam-tests/live/chat.test.ts",

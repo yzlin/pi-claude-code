@@ -20,7 +20,7 @@ The plugin is not published yet, so install it from a checkout of this repositor
 
 ```sh
 cd pi-claude-code/roam
-npm ci --omit=dev --ignore-scripts
+bun install --frozen-lockfile --production --ignore-scripts
 pi-roam plugin install "$PWD"
 ```
 

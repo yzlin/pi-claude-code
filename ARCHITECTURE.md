@@ -36,8 +36,11 @@ request.
 In Roam, `access.ts` decides who may use the plan. Roam names the session of a request but not the person behind it, so
 the plugin refuses a session while anyone who is not an owner can send there.
 
-Tests of the plugin are in `roam-tests/`, outside the plugin's folder: `npm run test:roam` uses a fake CLI,
-`npm run live:roam` spends a little quota, and `npm run shot:roam` takes a screenshot of Settings.
+Tests of the plugin are in `roam-tests/`, outside the plugin's folder: `bun run test:roam` uses a fake CLI,
+`bun run live:roam` spends a little quota, and `bun run shot:roam` takes a screenshot of Settings.
+
+Bun installs the packages (`bun install`) and runs the scripts. The tests themselves run on Node, as Pi and Roam do, so use
+`bun run test`, not `bun test`.
 
 ## Authentication
 
