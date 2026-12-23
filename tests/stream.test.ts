@@ -3,9 +3,10 @@ import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { closeClaudeProcesses } from "../src/claude-cli.ts";
-import { CLAUDE_CODE_MODELS } from "../src/model-catalog.ts";
-import { streamClaudeCode } from "../src/stream.ts";
+import "../src/host.ts";
+import { closeClaudeProcesses } from "../roam/engine/claude-cli.ts";
+import { CLAUDE_CODE_MODELS } from "../roam/engine/model-catalog.ts";
+import { streamClaudeCode } from "../roam/engine/stream.ts";
 
 test("hands Pi a tool call for a tool it never declared", async () => {
   const root = await mkdtemp(join(tmpdir(), "pi-claude-code-stream-"));

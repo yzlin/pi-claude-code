@@ -23,6 +23,8 @@ execution. Claude Code only talks to the model. It never runs tools itself.
 > [write-up](https://zed.dev/blog/anthropic-subscription-changes) for more
 > background.
 
+There is also a [plugin for Pi Roam](roam/README.md), built on the same engine.
+
 ## Requirements
 
 - Pi

@@ -4,6 +4,7 @@ import { chmod, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import "../src/host.ts";
 import { isRetryableAssistantError, type AssistantMessage } from "@earendil-works/pi-ai";
 import {
   cachedClaudeProcessCount,
@@ -12,8 +13,8 @@ import {
   getClaudeStatus,
   rewriteInitialRequest,
   runClaudeRequest,
-} from "../src/claude-cli.ts";
-import type { NativeFrame } from "../src/native-types.ts";
+} from "../roam/engine/claude-cli.ts";
+import type { NativeFrame } from "../roam/engine/native-types.ts";
 import { createClaudeCodeProvider } from "../src/provider.ts";
 
 type Block = Record<string, unknown>;

@@ -1,0 +1,17 @@
+{
+  "name": "pi-claude-code-roam",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pi Roam plugin for Claude Pro/Max subscriptions through Claude Code",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./contract": "./contract.ts"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-roam": "^1.10.0"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "^1.5.0"
+  }
+}

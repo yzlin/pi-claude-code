@@ -1,0 +1,7 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yzlin.claudecode",
+  "version": "0.1.0",
+  "title": "Claude Code",
+  "description": "Use your Claude Pro or Max plan in Pi Roam through the Claude Code CLI on this computer."
+}

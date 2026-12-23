@@ -3,10 +3,11 @@ import { chmod, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import "../src/host.ts";
 import { isRetryableAssistantError, type AssistantMessage } from "@earendil-works/pi-ai";
-import { ALLOW_USAGE_CREDITS_ENV, describeUsageCreditsRejection, usageCreditsAllowed } from "../src/billing.ts";
-import { closeClaudeProcesses, runClaudeRequest } from "../src/claude-cli.ts";
-import { normalizeError } from "../src/stream.ts";
+import { ALLOW_USAGE_CREDITS_ENV, describeUsageCreditsRejection, usageCreditsAllowed } from "../roam/engine/billing.ts";
+import { closeClaudeProcesses, runClaudeRequest } from "../roam/engine/claude-cli.ts";
+import { normalizeError } from "../roam/engine/stream.ts";
 
 function failedMessage(errorMessage: string): AssistantMessage {
   return {

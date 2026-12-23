@@ -1,5 +1,5 @@
 import type { Model } from "@earendil-works/pi-ai";
-import { getBuiltinModels } from "@earendil-works/pi-ai/providers/all";
+import { engineHost } from "./host.ts";
 
 export const PROVIDER_ID = "claude-code";
 export const API_ID = "claude-code-stream-json";
@@ -18,9 +18,8 @@ export interface DiscoveredClaudeModel {
   supportsAutoMode?: boolean;
 }
 
-// Pi exposes providers/all to extensions, but not individual generated model files.
 const BUILTIN_ANTHROPIC_MODELS: Record<string, Model<"anthropic-messages">> = Object.fromEntries(
-  getBuiltinModels("anthropic").map((model) => [model.id, model]),
+  engineHost().anthropicModels.map((model) => [model.id, model]),
 );
 const NATIVE_ROUTE_BY_ID = new Map<string, string>();
 const NATIVE_TOOL_CHANGES_BY_ID = new Map<string, boolean>();
@@ -147,19 +146,29 @@ export function modelFromDiscovery(info: DiscoveredClaudeModel): ClaudeCodeModel
     // adaptive models are assumed to be newer and therefore unable to disable thinking.
     builtin ? builtin.thinkingLevelMap?.off !== null : info.supportsAdaptiveThinking !== true,
   );
-  return withPayloadHookSupport(builtin ? fromBuiltin(info, id, builtin) : fallbackModel(info, id));
+  return withClaudeCodeCompat(builtin ? fromBuiltin(info, id, builtin) : fallbackModel(info, id), info);
 }
 
-/** Repo convention (not Pi core): this provider honors `onPayload` via its turn relay. */
-interface PayloadHookCompat {
+/**
+ * Repo convention (not Pi core): this provider honors `onPayload` via its turn relay, and each model carries the
+ * Claude Code row it came from, so a process that only received the model can still route it.
+ */
+interface ClaudeCodeCompat {
   supportsPayloadHook: true;
+  claudeCode: DiscoveredClaudeModel;
 }
 
-function withPayloadHookSupport(model: ClaudeCodeModel): ClaudeCodeModel {
+function withClaudeCodeCompat(model: ClaudeCodeModel, info: DiscoveredClaudeModel): ClaudeCodeModel {
   // Pi types `compat` as `never` for custom APIs. Cast only this one field so
   // consumers (e.g. pi-shout) can detect hook support at runtime.
-  const compat: PayloadHookCompat = { supportsPayloadHook: true };
+  const compat: ClaudeCodeCompat = { supportsPayloadHook: true, claudeCode: info };
   return { ...model, compat: compat as never };
+}
+
+/** Learn a model's route and abilities from the row it carries. Needed where discovery ran in another process. */
+export function learnModel(model: Model<any>): void {
+  const info = (model.compat as Partial<ClaudeCodeCompat> | undefined)?.claudeCode;
+  if (info) modelFromDiscovery(info);
 }
 
 export const CLAUDE_CODE_MODELS: ClaudeCodeModel[] = FALLBACK_DISCOVERY.map(modelFromDiscovery);

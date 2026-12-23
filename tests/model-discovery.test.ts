@@ -3,7 +3,8 @@ import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { discoverClaudeModels } from "../src/claude-cli.ts";
+import "../src/host.ts";
+import { discoverClaudeModels } from "../roam/engine/claude-cli.ts";
 
 const PRIVACY_FLAGS = [
   "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",

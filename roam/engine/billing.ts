@@ -37,13 +37,13 @@ export function usageCreditsChargeError(info: RateLimitInfo): Error {
   );
 }
 
-/** Rewrite an Anthropic usage-credit rejection into an actionable, non-retryable error. */
-export function describeUsageCreditsRejection(message: string): string | undefined {
+/** Rewrite an Anthropic usage-credit rejection into an actionable, non-retryable error that quotes `shown`. */
+export function describeUsageCreditsRejection(message: string, shown = message): string | undefined {
   if (!USAGE_CREDITS_REJECTION.test(message)) return undefined;
   return (
     "Claude Code billing: Anthropic did not accept this request on your Claude plan limits and wants to charge " +
     "it to usage credits. This happens when your plan limit is used up, or when Anthropic classifies the " +
     "request as third-party app usage. Pi will not retry it. Original error: " +
-    message
+    shown
   );
 }

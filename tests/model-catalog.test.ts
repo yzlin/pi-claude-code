@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import "../src/host.ts";
 import {
   CLAUDE_CODE_MODELS,
+  learnModel,
   modelFromDiscovery,
   nativeModel,
+  supportsAdaptiveThinking,
   supportsNativeToolChanges,
-} from "../src/model-catalog.ts";
+} from "../roam/engine/model-catalog.ts";
 
 test("fallback catalog matches Claude Code's selectable model families", () => {
   assert.deepEqual(
@@ -79,4 +82,21 @@ test("every Claude Code model advertises payload-hook support", () => {
   for (const model of [builtin, fallback, ...CLAUDE_CODE_MODELS]) {
     assert.equal((model.compat as { supportsPayloadHook?: unknown } | undefined)?.supportsPayloadHook, true, model.id);
   }
+});
+
+test("a model received from another process keeps its Claude Code route", () => {
+  const model = modelFromDiscovery({
+    value: "future-route[1m]",
+    resolvedModel: "claude-future-9",
+    displayName: "Future",
+    description: "Future 9",
+    supportsAdaptiveThinking: false,
+  });
+  // As it arrives over a process boundary, in a process that never ran discovery.
+  const received = { ...JSON.parse(JSON.stringify(model)), id: "claude-received-9" };
+  received.compat.claudeCode.resolvedModel = "claude-received-9";
+  assert.equal(nativeModel(received.id), "claude-received-9");
+  learnModel(received);
+  assert.equal(nativeModel(received.id), "future-route[1m]");
+  assert.equal(supportsAdaptiveThinking(received.id), false);
 });

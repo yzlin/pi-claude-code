@@ -4,15 +4,16 @@ import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import "../src/host.ts";
 import { normalizeContext, type AssistantMessage, type Model } from "@earendil-works/pi-ai";
 import {
   closeClaudeProcesses,
   runClaudeRequest,
   setUpstreamUrlForTests,
   type RunClaudeInput,
-} from "../src/claude-cli.ts";
-import { CLAUDE_CODE_MODELS } from "../src/model-catalog.ts";
-import { streamClaudeCode } from "../src/stream.ts";
+} from "../roam/engine/claude-cli.ts";
+import { CLAUDE_CODE_MODELS } from "../roam/engine/model-catalog.ts";
+import { streamClaudeCode } from "../roam/engine/stream.ts";
 
 // A fake Claude Code CLI that, like the real one, POSTs each queried turn to
 // `${ANTHROPIC_BASE_URL}/v1/messages?beta=true` and reports a stream-json result.

@@ -19,6 +19,7 @@
   ],
   "files": [
     "src",
+    "roam/engine",
     "README.md",
     "ARCHITECTURE.md",
     "LICENSE"
@@ -29,8 +30,14 @@
     ]
   },
   "scripts": {
-    "test": "node --experimental-transform-types --test tests/*.test.ts",
-    "check": "tsc --noEmit"
+    "test": "node --test tests/*.test.ts",
+    "check": "tsc --noEmit",
+    "check:roam": "tsc -p roam --noEmit && pi-roam plugin check roam",
+    "test:roam": "npm run check:roam && npm run test:roam:server && npm run test:roam:page",
+    "test:roam:server": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit roam-tests/*.test.ts",
+    "test:roam:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=30000 --test-force-exit roam-tests/*.test.tsx",
+    "live:roam": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-force-exit roam-tests/live/chat.test.ts",
+    "shot:roam": "PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=\"${CHROMIUM_BIN:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}\" node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-force-exit roam-tests/live/settings-shot.test.ts"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": "*",
@@ -40,7 +47,11 @@
     "@earendil-works/pi-ai": "^1.5.0",
     "@earendil-works/pi-coding-agent": "^1.5.0",
     "@types/node": "^22.19.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "@earendil-works/pi-roam": "1.11.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/user-event": "14.6.14",
+    "jsdom": "31.0.1"
   },
   "engines": {
     "node": ">=22.19.0"

@@ -3,10 +3,9 @@ import { constants as fsConstants, existsSync } from "node:fs";
 import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, extname, isAbsolute, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
 import { spawn, type ChildProcess } from "node:child_process";
-import { registerSessionResourceCleanup } from "@earendil-works/pi-ai";
+import { CliOutputError, engineHost } from "./host.ts";
 import { TurnRelay, withoutCacheControl, type PayloadHook } from "./turn-relay.ts";
 import { usageCreditsAllowed, usageCreditsChargeError, type RateLimitInfo } from "./billing.ts";
 import { envFlagEnabled } from "./env.ts";
@@ -42,6 +41,8 @@ export interface ClaudeStatus {
    * payload, or returned unparsable JSON. A genuine logout leaves this unset.
    */
   diagnostic?: boolean;
+  /** `detail` without the CLI's output, when it quotes some. */
+  summary?: string;
 }
 
 export interface RunClaudeInput {
@@ -133,10 +134,30 @@ function commandCandidates(command: string, env: Record<string, string | undefin
 export async function resolveClaudeExecutable(
   env: Record<string, string | undefined> = process.env,
 ): Promise<string | undefined> {
-  for (const candidate of commandCandidates(configuredCommand(env), env)) {
+  const candidates = commandCandidates(configuredCommand(env), env);
+  // An explicit command is never replaced by another installation.
+  if (!envValue(env, "PI_CLAUDE_CODE_COMMAND")) candidates.push(...usualInstallPaths(env));
+  for (const candidate of candidates) {
     if (await executable(candidate)) return candidate;
   }
   return undefined;
+}
+
+/** Where Claude Code's installers put it. Apps started from a desktop often lack these folders on `PATH`. */
+function usualInstallPaths(env: Record<string, string | undefined>): string[] {
+  const home = envValue(env, "HOME") ?? envValue(env, "USERPROFILE");
+  if (process.platform === "win32") {
+    const appData = envValue(env, "APPDATA");
+    return [
+      ...(home ? [join(home, ".local", "bin", "claude.exe")] : []),
+      ...(appData ? [join(appData, "npm", "claude.cmd")] : []),
+    ];
+  }
+  return [
+    ...(home ? [join(home, ".local/bin/claude"), join(home, ".claude/local/claude")] : []),
+    "/opt/homebrew/bin/claude",
+    "/usr/local/bin/claude",
+  ];
 }
 
 /**
@@ -168,6 +189,9 @@ function claudeEnvironment(env: Record<string, string | undefined>): Record<stri
   return output;
 }
 
+/** How long output may still arrive after the process exited: a helper it left behind can hold the output open. */
+const LATE_OUTPUT_MS = 2_000;
+
 /** Run a Claude Code command to completion and capture its output. Exported for tests. */
 export async function captureProcess(
   command: string,
@@ -185,15 +209,26 @@ export async function captureProcess(
   child.stdout?.on("data", (chunk: string) => (stdout = (stdout + chunk).slice(-1_000_000)));
   child.stderr?.on("data", (chunk: string) => (stderr = (stderr + chunk).slice(-65_536)));
 
+  // Node reports the exit first, and the end of the output ("close") later on a busy computer.
+  const outputEnd = new Promise<void>((resolve) => child.once("close", () => resolve()));
+  let lateOutput: NodeJS.Timeout | undefined;
+
   const abort = () => killProcessTree(child);
   signal?.addEventListener("abort", abort, { once: true });
   const timer = setTimeout(abort, timeoutMs);
   try {
     const code = await childExit(child);
+    await Promise.race([
+      outputEnd,
+      new Promise<void>((resolve) => {
+        lateOutput = setTimeout(resolve, LATE_OUTPUT_MS);
+      }),
+    ]);
     signal?.throwIfAborted();
     return { code, stdout, stderr };
   } finally {
     clearTimeout(timer);
+    clearTimeout(lateOutput);
     signal?.removeEventListener("abort", abort);
   }
 }
@@ -256,6 +291,7 @@ export async function getClaudeStatus(
       command,
       diagnostic: true,
       detail: `Claude Code status check failed (exit ${result.code}): unexpected auth status output: ${output}`,
+      summary: `Claude Code status check failed (exit ${result.code}): unexpected auth status output`,
     };
   }
 
@@ -301,7 +337,8 @@ async function readyClaudeCommand(
   if (!status.available || !status.command) throw new Error(INSTALL_HINT);
   if (!status.loggedIn) {
     readyStatusCache.delete(key);
-    throw new Error(status.detail ?? LOGIN_HINT);
+    const detail = status.detail ?? LOGIN_HINT;
+    throw status.summary ? new CliOutputError(detail, status.summary) : new Error(detail);
   }
   readyStatusCache.set(key, { command: status.command, expires: Date.now() + READY_STATUS_TTL_MS });
   return status.command;
@@ -403,7 +440,10 @@ export async function discoverClaudeModels(
     const exitCode = await childExit(child);
     signal?.throwIfAborted();
     if (timedOut) throw new Error("Claude Code model discovery timed out");
-    if (exitCode !== 0) throw new Error(`Claude Code model discovery failed${stderr ? `: ${stderr.trim().slice(-500)}` : ""}`);
+    if (exitCode !== 0) {
+      const summary = "Claude Code model discovery failed";
+      throw new CliOutputError(`${summary}${stderr ? `: ${stderr.trim().slice(-500)}` : ""}`, summary);
+    }
     if (!models?.length) throw new Error("Claude Code returned no selectable models");
     return models;
   } catch (error) {
@@ -485,11 +525,14 @@ export function spawnCommand(
 
 function childExit(child: ChildProcess): Promise<number> {
   return new Promise((resolve, reject) => {
-    child.once("error", reject);
-    child.once("exit", (code, signal) => {
+    const settle = (code: number | null, signal: NodeJS.Signals | null) => {
       if (code !== null) resolve(code);
       else reject(new Error(`Claude Code exited from signal ${signal ?? "unknown"}`));
-    });
+    };
+    // The process may be gone already: its "exit" event is not sent again.
+    if (child.exitCode !== null || child.signalCode !== null) return settle(child.exitCode, child.signalCode);
+    child.once("error", reject);
+    child.once("exit", settle);
   });
 }
 
@@ -975,16 +1018,33 @@ class ClaudeProcess {
   private delivered = false;
   private stderr = "";
 
+  readonly fingerprint: string;
+  private readonly root: string;
+  private readonly child: ChildProcess;
+  private readonly relay: TurnRelay;
+  private readonly queue: AsyncQueue<NativeOutputEvent>;
+  private readonly readTask: Promise<void>;
+  private readonly exitOutcome: Promise<{ code?: number; error?: Error }>;
+  private readonly timeoutMs: number;
+
   private constructor(
-    readonly fingerprint: string,
-    private readonly root: string,
-    private readonly child: ChildProcess,
-    private readonly relay: TurnRelay,
-    private readonly queue: AsyncQueue<NativeOutputEvent>,
-    private readonly readTask: Promise<void>,
-    private readonly exitOutcome: Promise<{ code?: number; error?: Error }>,
-    private readonly timeoutMs: number,
+    fingerprint: string,
+    root: string,
+    child: ChildProcess,
+    relay: TurnRelay,
+    queue: AsyncQueue<NativeOutputEvent>,
+    readTask: Promise<void>,
+    exitOutcome: Promise<{ code?: number; error?: Error }>,
+    timeoutMs: number,
   ) {
+    this.fingerprint = fingerprint;
+    this.root = root;
+    this.child = child;
+    this.relay = relay;
+    this.queue = queue;
+    this.readTask = readTask;
+    this.exitOutcome = exitOutcome;
+    this.timeoutMs = timeoutMs;
     child.stderr?.setEncoding("utf8");
     child.stderr?.on("data", (chunk: string) => (this.stderr = (this.stderr + chunk).slice(-65_536)));
   }
@@ -997,7 +1057,7 @@ class ClaudeProcess {
     const toolsPath = join(root, "tools.json");
     const settingsPath = join(root, "settings.json");
     const systemPath = join(root, "system.md");
-    const inertMcpPath = fileURLToPath(new URL("./inert-mcp.mjs", import.meta.url));
+    const inertMcpPath = engineHost().inertMcpPath();
     let child: ChildProcess | undefined;
     let relay: TurnRelay | undefined;
 
@@ -1065,7 +1125,8 @@ class ClaudeProcess {
             try {
               queue.push(JSON.parse(line) as NativeOutputEvent);
             } catch (error) {
-              throw new Error(`Invalid Claude Code stream-json output: ${line.slice(0, 300)}`, { cause: error });
+              const summary = "Invalid Claude Code stream-json output";
+              throw new CliOutputError(`${summary}: ${line.slice(0, 300)}`, summary, { cause: error });
             }
           }
           queue.end();
@@ -1208,7 +1269,9 @@ class ClaudeProcess {
       let message: NativeMessage | undefined;
       if (this.relay.used) {
         if (this.relay.status !== 200 || !this.relay.capture.complete || !this.relay.capture.message) {
-          let detail = `status ${this.relay.status ?? "unknown"}, capture ${this.relay.capture.complete ? "complete" : "incomplete"}`;
+          const status = `status ${this.relay.status ?? "unknown"}, capture ${this.relay.capture.complete ? "complete" : "incomplete"}`;
+          let detail = status;
+          const failed = (what: string) => new CliOutputError(`${what} (${detail})`, `${what} (${status})`);
           if (this.relay.failure) detail += `, relay failure ${this.relay.failure}`;
           if (this.relay.rejection) detail += `, request rejected: ${this.relay.rejection.slice(0, 500)}`;
           if (this.relay.denied) detail += `, native retries denied ${this.relay.denied}`;
@@ -1218,17 +1281,17 @@ class ClaudeProcess {
           // only retry left. Word transient failures so it recognizes them.
           if (this.relay.status === 200 && !this.relay.capture.complete && !upstreamError) {
             // A dropped stream with no upstream error is a transport failure.
-            throw new Error(`Claude Code upstream stream ended before message_stop (${detail})`);
+            throw failed("Claude Code upstream stream ended before message_stop");
           }
           if (this.relay.status === undefined && this.relay.upstreamFailed) {
             // The connection to Anthropic failed before any response status.
-            throw new Error(`Claude Code upstream connection lost before a response (${detail})`);
+            throw failed("Claude Code upstream connection lost before a response");
           }
           if (this.relay.status !== undefined && this.relay.status >= 500) {
             // 5xx such as 529 (overloaded) are transient regardless of the body.
-            throw new Error(`Claude Code upstream server error (${detail})`);
+            throw failed("Claude Code upstream server error");
           }
-          throw new Error(`Incomplete Claude Code upstream response (${detail})`);
+          throw failed("Incomplete Claude Code upstream response");
         }
         message = this.relay.capture.message;
         sawMessageStop = true;
@@ -1237,15 +1300,17 @@ class ClaudeProcess {
       }
 
       // Native error assistants are not collected; report their text instead of "Incomplete".
-      if (!message && nativeError) throw new Error(`Claude Code API error: ${nativeError}`);
+      if (!message && nativeError) throw new CliOutputError(`Claude Code API error: ${nativeError}`, "Claude Code API error");
       if (!message || !sawMessageStop || !result) {
-        throw new Error(
-          `Incomplete Claude Code response: assistant, message_stop and one result required${this.stderr ? ` (${this.stderr.trim().slice(-500)})` : ""}`,
+        const summary = "Incomplete Claude Code response: assistant, message_stop and one result required";
+        throw new CliOutputError(
+          `${summary}${this.stderr ? ` (${this.stderr.trim().slice(-500)})` : ""}`,
+          summary,
         );
       }
 
       const nativeFailureHandled = this.relay.denied > 0 || message.stop_reason === "refusal";
-      if (nativeError && !nativeFailureHandled) throw new Error(`Claude Code API error: ${nativeError}`);
+      if (nativeError && !nativeFailureHandled) throw new CliOutputError(`Claude Code API error: ${nativeError}`, "Claude Code API error");
       const hasTools = message.content.some((block) => block.type === "tool_use");
       const maxTurnsBoundary = hasTools && result.subtype === "error_max_turns";
       if (!maxTurnsBoundary && !nativeFailureHandled && (result.is_error || result.subtype !== "success")) {
@@ -1301,7 +1366,8 @@ class ClaudeProcess {
     const outcome = await this.exitOutcome;
     if (outcome.error) return outcome.error;
     const detail = this.stderr.trim().slice(-500);
-    return new Error(`${fallback} (exit ${outcome.code ?? "unknown"}${detail ? `: ${detail}` : ""})`);
+    const exit = `${fallback} (exit ${outcome.code ?? "unknown"}`;
+    return new CliOutputError(`${exit}${detail ? `: ${detail}` : ""})`, `${exit})`);
   }
 }
 
@@ -1408,7 +1474,7 @@ export function cachedClaudeProcessCount(): number {
   return processCache.size;
 }
 
-registerSessionResourceCleanup((sessionId) => {
+engineHost().onSessionCleanup((sessionId) => {
   void closeClaudeProcesses(sessionId);
 });
 

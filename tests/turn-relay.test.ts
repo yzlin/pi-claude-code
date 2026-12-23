@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as http from "node:http";
 import test from "node:test";
-import { describeFailure, TurnRelay } from "../src/turn-relay.ts";
+import { describeFailure, TurnRelay } from "../roam/engine/turn-relay.ts";
 
 function listen(server: http.Server): Promise<number> {
   return new Promise((resolve) => {

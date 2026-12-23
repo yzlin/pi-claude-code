@@ -1,5 +1,6 @@
+import "./host.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { getClaudeStatus } from "./claude-cli.ts";
+import { getClaudeStatus } from "../roam/engine/claude-cli.ts";
 import { claudeCodeEnv, createClaudeCodeProvider } from "./provider.ts";
 
 export default function claudeCodeExtension(pi: ExtensionAPI): void {
@@ -20,4 +21,4 @@ export default function claudeCodeExtension(pi: ExtensionAPI): void {
 }
 
 export { createClaudeCodeProvider } from "./provider.ts";
-export { streamClaudeCode } from "./stream.ts";
+export { streamClaudeCode } from "../roam/engine/stream.ts";

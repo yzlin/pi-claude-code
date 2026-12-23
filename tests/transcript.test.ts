@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import "../src/host.ts";
 import type { AssistantMessage, Message, Model, Tool } from "@earendil-works/pi-ai";
 import {
   buildExtraBody,
@@ -11,7 +12,7 @@ import {
   prepareNativeTranscript,
   prepareTools,
   TOOL_PREFIX,
-} from "../src/transcript.ts";
+} from "../roam/engine/transcript.ts";
 
 const usage = {
   input: 1,

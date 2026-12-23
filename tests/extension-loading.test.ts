@@ -12,7 +12,9 @@ const { loadExtensions } = await import(
 test("loads an installed extension without local peer dependencies", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "pi-claude-code-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  await cp(new URL("../src/", import.meta.url), join(directory, "src"), { recursive: true });
+  for (const folder of ["src", "roam/engine"]) {
+    await cp(new URL(`../${folder}/`, import.meta.url), join(directory, folder), { recursive: true });
+  }
 
   const result = await loadExtensions([join(directory, "src/index.ts")], directory);
   assert.deepEqual(result.errors, []);

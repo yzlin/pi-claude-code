@@ -2,6 +2,7 @@ import {
   calculateCost,
   collapseSystemMessages,
   createAssistantMessageEventStream,
+  isRetryableAssistantError,
   getCurrentSystemPrompt,
   getCurrentTools,
   getInitialSystemMessage,
@@ -17,7 +18,8 @@ import {
 } from "@earendil-works/pi-ai";
 import { describeUsageCreditsRejection } from "./billing.ts";
 import { runClaudeRequest } from "./claude-cli.ts";
-import { nativeModel, supportsNativeToolChanges } from "./model-catalog.ts";
+import { CliOutputError, engineHost } from "./host.ts";
+import { learnModel, nativeModel, supportsNativeToolChanges } from "./model-catalog.ts";
 import type { AnthropicStreamEvent, NativeContentBlock, NativeMessage, NativeUsage } from "./native-types.ts";
 import {
   buildExtraBody,
@@ -158,11 +160,15 @@ class EventTranslator {
   private readonly nativeToContent = new Map<number, number>();
   private sawContentEvent = false;
 
-  constructor(
-    private readonly model: Model<any>,
-    private readonly output: AssistantMessage,
-    private readonly stream: AssistantMessageEventStream,
-  ) {}
+  private readonly model: Model<any>;
+  private readonly output: AssistantMessage;
+  private readonly stream: AssistantMessageEventStream;
+
+  constructor(model: Model<any>, output: AssistantMessage, stream: AssistantMessageEventStream) {
+    this.model = model;
+    this.output = output;
+    this.stream = stream;
+  }
 
   event(event: AnthropicStreamEvent): void {
     switch (event.type) {
@@ -317,14 +323,33 @@ class EventTranslator {
   }
 }
 
+/** Whether Pi and Roam, which decide by an error's text, would send the request again. */
+function isRetried(errorMessage: string): boolean {
+  return isRetryableAssistantError({ stopReason: "error", errorMessage } as AssistantMessage);
+}
+
+/** What the app may show of `error` (`EngineHost.showsCliOutput`). Never changes whether the request is retried. */
+function shownError(error: unknown, message: string): string {
+  if (engineHost().showsCliOutput) return message;
+  // Other errors are the engine's own words.
+  if (!(error instanceof CliOutputError)) return message;
+  let shown = error.summary;
+  if (/usage limit|hit your .{0,40}limit/iu.test(message)) shown += ": the plan's usage limit is reached";
+  if (isRetried(message) && !isRetried(shown)) shown += " (temporary server error)";
+  if (!isRetried(message) && isRetried(shown)) shown += " (billing)";
+  return shown;
+}
+
 export function normalizeError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  const usageCredits = describeUsageCreditsRejection(message);
+  // Classified by the whole message, whatever is shown of it.
+  const shown = shownError(error, message);
+  const usageCredits = describeUsageCreditsRejection(message, shown);
   if (usageCredits) return usageCredits;
   if (/prompt is too long|context(?:_| )length|context window exceeded|too many input tokens/iu.test(message)) {
-    return `context_length_exceeded: ${message}`;
+    return `context_length_exceeded: ${shown}`;
   }
-  return message;
+  return shown;
 }
 
 export function streamClaudeCode(
@@ -346,6 +371,7 @@ export function streamClaudeCode(
 
   void (async () => {
     try {
+      learnModel(model);
       const context = { ...sourceContext, messages: prepareMessages(sourceContext.messages, model) };
       const nativeTranscript = prepareNativeTranscript(
         context.messages,
@@ -372,7 +398,7 @@ export function streamClaudeCode(
       stream.push({ type: "start", partial: output });
       const response = await runClaudeRequest({
         model: nativeModel(model.id),
-        cwd: process.cwd(),
+        cwd: engineHost().cwd(options?.sessionId),
         frames,
         systemPrompt,
         manifest: preparedTools.manifest,

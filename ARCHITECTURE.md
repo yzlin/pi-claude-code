@@ -15,6 +15,30 @@ execution. The extension exposes Pi's tools to Claude Code through an inert MCP
 inventory. Claude can request a tool, but Claude Code cannot execute it; the
 request is returned to Pi instead.
 
+## One engine, two adapters
+
+The engine in `roam/engine` runs Claude Code, translates its stream, and knows its models. Two adapters use it:
+
+- `src/` is the Pi extension.
+- `roam/` is the Pi Roam plugin.
+
+What differs between the two apps (Pi's Anthropic catalog, the working folder,
+session cleanup, the path of the inert MCP server, and whether errors may quote
+the CLI or Anthropic) comes in through `setEngineHost` in `roam/engine/host.ts`.
+Each adapter calls it before it loads other engine modules. The engine lives
+inside `roam/` because Roam refuses files outside a plugin's folder. `roam/` has
+its own `package.json`, so Pi users don't install Roam's dependencies.
+
+Roam lists models in its server and sends requests from a session's worker, which are separate processes. So each model
+carries the Claude Code row it came from (`compat.claudeCode`), and the engine learns its route from that row before a
+request.
+
+In Roam, `access.ts` decides who may use the plan. Roam names the session of a request but not the person behind it, so
+the plugin refuses a session while anyone who is not an owner can send there.
+
+Tests of the plugin are in `roam-tests/`, outside the plugin's folder: `npm run test:roam` uses a fake CLI,
+`npm run live:roam` spends a little quota, and `npm run shot:roam` takes a screenshot of Settings.
+
 ## Authentication
 
 Claude Code owns and stores its credentials. The extension does not read its

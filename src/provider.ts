@@ -1,7 +1,8 @@
+import "./host.ts";
 import { createProvider, type AuthContext, type ProviderEnv } from "@earendil-works/pi-ai";
-import { discoverClaudeModels, getClaudeStatus, LOGIN_HINT, POWERSHELL_ENV } from "./claude-cli.ts";
-import { API_ID, CLAUDE_CODE_MODELS, modelFromDiscovery, PROVIDER_ID } from "./model-catalog.ts";
-import { streamClaudeCode } from "./stream.ts";
+import { discoverClaudeModels, getClaudeStatus, LOGIN_HINT, POWERSHELL_ENV } from "../roam/engine/claude-cli.ts";
+import { API_ID, CLAUDE_CODE_MODELS, modelFromDiscovery, PROVIDER_ID } from "../roam/engine/model-catalog.ts";
+import { streamClaudeCode } from "../roam/engine/stream.ts";
 
 const PROVIDER_ENV_NAMES = [
   "PI_CLAUDE_CODE_COMMAND",
