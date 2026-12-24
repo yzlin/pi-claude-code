@@ -5,7 +5,7 @@ import { ModelDefinitions, setPromptCache } from "@earendil-works/pi-roam/v1/ser
 import { isOwner, requireOwnersSession } from "./access.ts";
 import { ClaudeCode, notReady, SavedModels, serveClaudeCode } from "./claude-code.ts";
 import { ClaudeCodeProvider } from "./contract.ts";
-import { PROVIDER_ID } from "./engine/model-catalog.ts";
+import { PROVIDER_ID } from "../engine/model-catalog.ts";
 import { messages } from "./messages.ts";
 import { claudeCodePlugin } from "./plugin.ts";
 

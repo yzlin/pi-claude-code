@@ -5,9 +5,9 @@ import { join } from "node:path";
 import test from "node:test";
 import "../src/host.ts";
 import { isRetryableAssistantError, type AssistantMessage } from "@earendil-works/pi-ai";
-import { ALLOW_USAGE_CREDITS_ENV, describeUsageCreditsRejection, usageCreditsAllowed } from "../roam/engine/billing.ts";
-import { closeClaudeProcesses, runClaudeRequest } from "../roam/engine/claude-cli.ts";
-import { normalizeError } from "../roam/engine/stream.ts";
+import { ALLOW_USAGE_CREDITS_ENV, describeUsageCreditsRejection, usageCreditsAllowed } from "../engine/billing.ts";
+import { closeClaudeProcesses, runClaudeRequest } from "../engine/claude-cli.ts";
+import { normalizeError } from "../engine/stream.ts";
 
 function failedMessage(errorMessage: string): AssistantMessage {
   return {

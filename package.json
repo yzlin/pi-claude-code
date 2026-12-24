@@ -19,7 +19,7 @@
   ],
   "files": [
     "src",
-    "roam/engine",
+    "engine/*.ts",
     "README.md",
     "ARCHITECTURE.md",
     "LICENSE"
@@ -29,10 +29,15 @@
       "./src/index.ts"
     ]
   },
+  "chord": {
+    "plugins": [
+      "roam"
+    ]
+  },
   "scripts": {
     "test": "node --test tests/*.test.ts",
     "check": "tsc --noEmit",
-    "check:roam": "tsc -p roam --noEmit && pi-roam plugin check roam",
+    "check:roam": "tsc -p roam --noEmit && pi-roam plugin check",
     "test:roam": "bun run check:roam && bun run test:roam:server && bun run test:roam:page",
     "test:roam:server": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit roam-tests/*.test.ts",
     "test:roam:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=30000 --test-force-exit roam-tests/*.test.tsx",

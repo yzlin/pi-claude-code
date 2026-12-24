@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import "../src/host.ts";
-import { closeClaudeProcesses } from "../roam/engine/claude-cli.ts";
-import { CLAUDE_CODE_MODELS } from "../roam/engine/model-catalog.ts";
-import { streamClaudeCode } from "../roam/engine/stream.ts";
+import { closeClaudeProcesses } from "../engine/claude-cli.ts";
+import { CLAUDE_CODE_MODELS } from "../engine/model-catalog.ts";
+import { streamClaudeCode } from "../engine/stream.ts";
 
 test("hands Pi a tool call for a tool it never declared", async () => {
   const root = await mkdtemp(join(tmpdir(), "pi-claude-code-stream-"));

@@ -10,8 +10,5 @@
   },
   "peerDependencies": {
     "@earendil-works/pi-roam": "^1.10.0"
-  },
-  "dependencies": {
-    "@earendil-works/pi-ai": "^1.5.0"
   }
 }

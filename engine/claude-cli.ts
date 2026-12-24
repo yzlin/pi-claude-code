@@ -9,6 +9,7 @@ import { CliOutputError, engineHost } from "./host.ts";
 import { TurnRelay, withoutCacheControl, type PayloadHook } from "./turn-relay.ts";
 import { usageCreditsAllowed, usageCreditsChargeError, type RateLimitInfo } from "./billing.ts";
 import { envFlagEnabled } from "./env.ts";
+import { INERT_MCP_SOURCE } from "./inert-mcp.ts";
 import type { DiscoveredClaudeModel } from "./model-catalog.ts";
 import type {
   AnthropicStreamEvent,
@@ -1057,13 +1058,14 @@ class ClaudeProcess {
     const toolsPath = join(root, "tools.json");
     const settingsPath = join(root, "settings.json");
     const systemPath = join(root, "system.md");
-    const inertMcpPath = engineHost().inertMcpPath();
+    const inertMcpPath = join(root, "inert-mcp.mjs");
     let child: ChildProcess | undefined;
     let relay: TurnRelay | undefined;
 
     try {
       await Promise.all([
         writeFile(toolsPath, JSON.stringify(input.manifest), "utf8"),
+        writeFile(inertMcpPath, INERT_MCP_SOURCE, "utf8"),
         writeFile(settingsPath, JSON.stringify({ env: { CLAUDE_CODE_EXTRA_BODY: JSON.stringify(input.extraBody) } }), "utf8"),
         writeFile(systemPath, input.systemPrompt, "utf8"),
       ]);

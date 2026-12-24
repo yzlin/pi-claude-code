@@ -1,3 +1,0 @@
-# Roam supplies its own package. A copy in this folder would clash with it.
-[install]
-peer = false

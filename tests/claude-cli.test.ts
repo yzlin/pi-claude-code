@@ -13,8 +13,8 @@ import {
   getClaudeStatus,
   rewriteInitialRequest,
   runClaudeRequest,
-} from "../roam/engine/claude-cli.ts";
-import type { NativeFrame } from "../roam/engine/native-types.ts";
+} from "../engine/claude-cli.ts";
+import type { NativeFrame } from "../engine/native-types.ts";
 import { createClaudeCodeProvider } from "../src/provider.ts";
 
 type Block = Record<string, unknown>;

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
 import "../src/host.ts";
-import { resolveClaudeExecutable } from "../roam/engine/claude-cli.ts";
+import { resolveClaudeExecutable } from "../engine/claude-cli.ts";
 
 const skip = process.platform === "win32" ? "POSIX install folders" : false;
 

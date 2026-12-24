@@ -1,5 +1,8 @@
-#!/usr/bin/env node
-import { readFile } from "node:fs/promises";
+/**
+ * The MCP server Claude Code starts to learn Pi's tools; it never runs one. It is source text because Claude Code needs
+ * a file on disk, and Roam bundles the engine without its files. Each request writes it beside its tool manifest.
+ */
+export const INERT_MCP_SOURCE = String.raw`import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 
 const manifestPath = process.argv[2];
@@ -32,6 +35,7 @@ for await (const line of lines) {
   }
 
   if (request.id !== undefined) {
-    process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: request.id, result })}\n`);
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, result }) + "\n");
   }
 }
+`;

@@ -8,7 +8,7 @@ import {
   nativeModel,
   supportsAdaptiveThinking,
   supportsNativeToolChanges,
-} from "../roam/engine/model-catalog.ts";
+} from "../engine/model-catalog.ts";
 
 test("fallback catalog matches Claude Code's selectable model families", () => {
   assert.deepEqual(

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import "../src/host.ts";
-import { discoverClaudeModels } from "../roam/engine/claude-cli.ts";
+import { discoverClaudeModels } from "../engine/claude-cli.ts";
 
 const PRIVACY_FLAGS = [
   "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",

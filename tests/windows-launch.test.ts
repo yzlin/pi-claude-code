@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import "../src/host.ts";
-import { captureProcess, getClaudeStatus, INSTALL_HINT, LOGIN_HINT, runClaudeRequest } from "../roam/engine/claude-cli.ts";
+import { captureProcess, getClaudeStatus, INSTALL_HINT, LOGIN_HINT, runClaudeRequest } from "../engine/claude-cli.ts";
 
 const win32 = process.platform === "win32";
 const skip = win32 ? false : "Windows-only launcher behavior";

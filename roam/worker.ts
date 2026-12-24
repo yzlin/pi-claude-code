@@ -4,8 +4,8 @@ import { createProvider, GenerationTask, hook, ProviderDoc } from "@earendil-wor
 import { thingHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
 import { ClaudeCodeProvider } from "./contract.ts";
-import { CLAUDE_CODE_MODELS, PROVIDER_ID } from "./engine/model-catalog.ts";
-import { streamClaudeCode } from "./engine/stream.ts";
+import { CLAUDE_CODE_MODELS, PROVIDER_ID } from "../engine/model-catalog.ts";
+import { streamClaudeCode } from "../engine/stream.ts";
 
 export default defineFacet((_host, self) => {
   thingHarness(self, ClaudeCodeProvider, () => {

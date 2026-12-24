@@ -16,11 +16,12 @@ npm install -g @anthropic-ai/claude-code
 claude auth login
 ```
 
-The plugin is not published yet, so install it from a checkout of this repository:
+The plugin is not published yet, so install it from a checkout of this repository. A git or npm source does not work,
+because Roam would not install the engine's dependencies:
 
 ```sh
-cd pi-claude-code/roam
-bun install --frozen-lockfile --production --ignore-scripts
+cd pi-claude-code
+bun install --cwd engine --frozen-lockfile --production --ignore-scripts
 pi-roam plugin install "$PWD"
 ```
 

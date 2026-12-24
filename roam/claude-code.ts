@@ -25,13 +25,13 @@ import {
 import { ModelCatalog, ModelId, ModelsRefreshedAt, ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { ModelRows, modelDefinition, modelInfo, modelRows } from "@earendil-works/pi-roam/v1/server/providers";
 import { type ClaudeCodeId, ClaudeCodeProvider, Login } from "./contract.ts";
-import { type ClaudeStatus, discoverClaudeModels, getClaudeStatus } from "./engine/claude-cli.ts";
+import { type ClaudeStatus, discoverClaudeModels, getClaudeStatus } from "../engine/claude-cli.ts";
 import {
   CLAUDE_CODE_MODELS,
   type ClaudeCodeModel,
   type DiscoveredClaudeModel,
   modelFromDiscovery,
-} from "./engine/model-catalog.ts";
+} from "../engine/model-catalog.ts";
 import { messages } from "./messages.ts";
 import { claudeCodePlugin } from "./plugin.ts";
 

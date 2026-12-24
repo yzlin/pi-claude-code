@@ -8,12 +8,12 @@ import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { DESKTOP, openPage, owner, thingsStore } from "@earendil-works/pi-roam/v1/testing";
 import { ClaudeCodeProvider } from "../../roam/contract.ts";
 import { accountNames } from "./account.ts";
-import { context, PLUGIN } from "../world.ts";
+import { context, REPOSITORY } from "../world.ts";
 
 it("shows the login, the plan and the models, and never the account", { timeout: 120_000 }, async () => {
   const path = process.env.SETTINGS_SHOT ?? join(tmpdir(), "pi-verify/claude-code-roam-plugin/settings.png");
   await mkdir(dirname(path), { recursive: true });
-  const page = await openPage({ plugins: [PLUGIN], as: owner, viewport: DESKTOP }, context);
+  const page = await openPage({ plugins: [REPOSITORY], as: owner, viewport: DESKTOP }, context);
   try {
     const { pi } = await thingsStore(page.server.host, context);
     const { thing } = await page.server.host.root(

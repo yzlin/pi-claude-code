@@ -3,12 +3,9 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "pi-claude-code-roam",
+      "name": "pi-claude-code-engine",
       "dependencies": {
         "@earendil-works/pi-ai": "^1.5.0",
-      },
-      "peerDependencies": {
-        "@earendil-works/pi-roam": "^1.10.0",
       },
     },
   },

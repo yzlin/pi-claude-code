@@ -11,9 +11,9 @@ import {
   runClaudeRequest,
   setUpstreamUrlForTests,
   type RunClaudeInput,
-} from "../roam/engine/claude-cli.ts";
-import { CLAUDE_CODE_MODELS } from "../roam/engine/model-catalog.ts";
-import { streamClaudeCode } from "../roam/engine/stream.ts";
+} from "../engine/claude-cli.ts";
+import { CLAUDE_CODE_MODELS } from "../engine/model-catalog.ts";
+import { streamClaudeCode } from "../engine/stream.ts";
 
 // A fake Claude Code CLI that, like the real one, POSTs each queried turn to
 // `${ANTHROPIC_BASE_URL}/v1/messages?beta=true` and reports a stream-json result.

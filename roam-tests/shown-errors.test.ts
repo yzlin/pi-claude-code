@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { type AssistantMessage, isRetryableAssistantError } from "@earendil-works/pi-ai";
 import "../roam/host.server.ts";
-import { CliOutputError } from "../roam/engine/host.ts";
-import { normalizeError } from "../roam/engine/stream.ts";
+import { CliOutputError } from "../engine/host.ts";
+import { normalizeError } from "../engine/stream.ts";
 
 const retried = (errorMessage: string) =>
   isRetryableAssistantError({ stopReason: "error", errorMessage } as AssistantMessage);

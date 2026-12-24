@@ -12,7 +12,7 @@ import {
   prepareNativeTranscript,
   prepareTools,
   TOOL_PREFIX,
-} from "../roam/engine/transcript.ts";
+} from "../engine/transcript.ts";
 
 const usage = {
   input: 1,

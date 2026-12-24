@@ -17,17 +17,26 @@ request is returned to Pi instead.
 
 ## One engine, two adapters
 
-The engine in `roam/engine` runs Claude Code, translates its stream, and knows its models. Two adapters use it:
+The engine in `engine/` runs Claude Code, translates its stream, and knows its models. Two adapters use it:
 
 - `src/` is the Pi extension.
 - `roam/` is the Pi Roam plugin.
 
 What differs between the two apps (Pi's Anthropic catalog, the working folder,
-session cleanup, the path of the inert MCP server, and whether errors may quote
-the CLI or Anthropic) comes in through `setEngineHost` in `roam/engine/host.ts`.
-Each adapter calls it before it loads other engine modules. The engine lives
-inside `roam/` because Roam refuses files outside a plugin's folder. `roam/` has
-its own `package.json`, so Pi users don't install Roam's dependencies.
+session cleanup, and whether errors may quote the CLI or Anthropic) comes in
+through `setEngineHost` in `engine/host.ts`. Each adapter calls it before it
+loads other engine modules.
+
+Roam refuses imports from outside a plugin's repository, so the plugin is
+installed from the repository root, where `chord.plugins` in `package.json`
+names `roam/`. Roam bundles `pi-ai` from the dependencies of the engine's own
+`package.json`; the root one keeps it as a peer, so Pi users don't install a
+second copy. Roam bundles the engine without its other files, so the inert MCP
+server is source text that each request writes to its temporary folder.
+
+To work on the plugin, install both `package.json` files: `bun install`, then
+`bun install --cwd engine`. Install it in Roam with the `pi-roam` that runs your
+Pi, not the one in `node_modules`, which refuses a folder that contains itself.
 
 Roam lists models in its server and sends requests from a session's worker, which are separate processes. So each model
 carries the Claude Code row it came from (`compat.claudeCode`), and the engine learns its route from that row before a

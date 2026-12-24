@@ -1,4 +1,7 @@
-import { resolve } from "node:path";
+import { constants, rmSync } from "node:fs";
+import { cp, mkdtemp, realpath } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import {
   BACKGROUND_CONTEXT as context,
   type Ctx,
@@ -15,11 +18,27 @@ import { owner as machineOwner, testServer, thingsStore } from "@earendil-works/
 import { type ClaudeCodeId, ClaudeCodeProvider } from "../roam/contract.ts";
 
 export { context };
-export const PLUGIN = resolve(import.meta.dirname, "../roam");
+
+const folder = await realpath(await mkdtemp(join(tmpdir(), "pi-claude-code-repository-")));
+process.on("exit", () => rmSync(folder, { recursive: true, force: true }));
+/**
+ * What `pi-roam plugin install` is given, without the root's development `node_modules`: Pi Roam there would count as
+ * part of the plugin's repository, and the build refuses that. Removed when the test process exits.
+ */
+export const REPOSITORY = join(folder, "pi-claude-code");
+await Promise.all(
+  ["package.json", "engine", "roam"].map((name) =>
+    cp(resolve(import.meta.dirname, "..", name), join(REPOSITORY, name), {
+      recursive: true,
+      verbatimSymlinks: true,
+      mode: constants.COPYFILE_FICLONE,
+    }),
+  ),
+);
 
 /** A throwaway Pi with the plugin, its owner, and one Claude Code provider the owner added. */
 export async function roamWorld() {
-  const server = await testServer({ plugins: [PLUGIN] }, context);
+  const server = await testServer({ plugins: [REPOSITORY] }, context);
   const owner = await machineOwner(server, context);
   const things = await thingsStore(server.host, context);
   const addProvider = (person: PersonId, workspace: WorkspaceId = things.pi) =>

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import "../src/host.ts";
-import { discoverClaudeModels, getClaudeStatus } from "../roam/engine/claude-cli.ts";
+import { discoverClaudeModels, getClaudeStatus } from "../engine/claude-cli.ts";
 
 // A helper that still holds the output makes the order certain: the exit comes before the output's end.
 test("model discovery ends when Claude Code exits before its output closes", {

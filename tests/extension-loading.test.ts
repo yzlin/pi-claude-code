@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import test from "node:test";
 
 // Exercise Pi's module aliases, not Node's direct package resolution.
@@ -12,8 +12,11 @@ const { loadExtensions } = await import(
 test("loads an installed extension without local peer dependencies", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "pi-claude-code-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const folder of ["src", "roam/engine"]) {
-    await cp(new URL(`../${folder}/`, import.meta.url), join(directory, folder), { recursive: true });
+  for (const folder of ["src", "engine"]) {
+    await cp(new URL(`../${folder}/`, import.meta.url), join(directory, folder), {
+      recursive: true,
+      filter: (source) => basename(source) !== "node_modules",
+    });
   }
 
   const result = await loadExtensions([join(directory, "src/index.ts")], directory);

@@ -4,8 +4,6 @@ import type { Model } from "@earendil-works/pi-ai";
 export interface EngineHost {
   /** Pi's built-in Anthropic models, for names, prices and limits. */
   anthropicModels: readonly Model<"anthropic-messages">[];
-  /** Path of `inert-mcp.mjs` on disk. */
-  inertMcpPath(): string;
   /** Folder Claude Code starts in for a request of this session. */
   cwd(sessionId: string | undefined): string;
   /**
