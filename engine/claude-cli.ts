@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { constants as fsConstants, existsSync } from "node:fs";
+import { once } from "node:events";
 import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, extname, isAbsolute, join, resolve } from "node:path";
@@ -397,6 +398,8 @@ export async function discoverClaudeModels(
     windowsHide: true,
     stdio: ["pipe", "pipe", "pipe"],
   });
+  // The CLI can exit before it reads its input. Its exit is reported below; without a listener, EPIPE ends the host.
+  child.stdin?.on("error", () => {});
   let stderr = "";
   child.stderr?.setEncoding("utf8");
   child.stderr?.on("data", (chunk: string) => (stderr = (stderr + chunk).slice(-65_536)));
@@ -423,6 +426,8 @@ export async function discoverClaudeModels(
 
   let models: DiscoveredClaudeModel[] | undefined;
   try {
+    // Rejects if the CLI cannot be started. Without a listener, that error ends the host.
+    await once(child, "spawn");
     const reader = createInterface({ input: child.stdout!, crlfDelay: Infinity });
     for await (const line of reader) {
       if (!line.trim()) continue;
@@ -1118,6 +1123,10 @@ class ClaudeProcess {
         windowsHide: true,
         stdio: ["pipe", "pipe", "pipe"],
       });
+      // As in model discovery: the exit is reported, and a failed write must not end the host.
+      child.stdin?.on("error", () => {});
+      // Rejects if the CLI cannot be started, for example during an update.
+      await once(child, "spawn");
       const queue = new AsyncQueue<NativeOutputEvent>();
       const reader = createInterface({ input: child.stdout!, crlfDelay: Infinity });
       const readTask = (async () => {
