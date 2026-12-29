@@ -768,10 +768,12 @@ function setReplayCacheBreakpoints(messages: NativeRequestMessage[]): void {
   }
   const final = messages.at(-1);
   if (final?.role === "system") {
-    // Trailing system history follows Claude Code's current-user marker.
-    // Move that marker to the true tail instead of adding a fifth breakpoint.
-    const currentUser = messages.findLast((message) => message.role === "user");
-    if (currentUser) currentUser.content = withoutCacheControl(currentUser.content);
+    // Trailing system history follows Claude Code's own tail marker, which is on
+    // the current user message or on a system message after it. Move that marker
+    // to the true tail instead of adding a fifth breakpoint.
+    for (const message of messages.slice(userIndexes.at(-1))) {
+      message.content = withoutCacheControl(message.content);
+    }
   }
   if (final) setCacheBreakpoint(final);
 }

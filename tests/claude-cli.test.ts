@@ -465,6 +465,41 @@ test("keeps four cache breakpoints when system history trails the current user",
   assert.deepEqual((rewritten.messages.at(-1)?.content as Array<Record<string, unknown>>).at(-1)?.cache_control, cache);
 });
 
+test("keeps four cache breakpoints when system history follows Claude Code's own marked system message", () => {
+  const cache = { type: "ephemeral", ttl: "1h" };
+  // After a tool result, Claude Code marks its trailing system message, not the user message.
+  const body = {
+    system: [
+      { type: "text", text: "billing" },
+      { type: "text", text: "identity", cache_control: cache },
+      { type: "text", text: "prompt", cache_control: cache },
+    ],
+    tools: [{ name: "mcp__pi__bash", cache_control: cache }],
+    messages: [
+      { role: "user", content: [{ type: "text", text: "run it" }] },
+      { role: "system", content: "environment" },
+      { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "mcp__pi__bash", input: {} }] },
+      { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "done" }] },
+      { role: "system", content: [{ type: "text", text: "token reminder", cache_control: cache }] },
+    ],
+  };
+
+  const rewritten = JSON.parse(
+    rewriteInitialRequest(
+      Buffer.from(JSON.stringify(body)),
+      framesFor(body.messages),
+      [{ role: "system", content: [{ type: "text", text: "environment", cache_control: cache }] }],
+      [{ beforeAssistant: null, content: [{ type: "text", text: "slow command reminder" }] }],
+    ).toString("utf8"),
+  ) as typeof body;
+
+  assert.equal(JSON.stringify(rewritten).split('"cache_control"').length - 1, 4);
+  assert.deepEqual(rewritten.messages.slice(-2), [
+    { role: "system", content: [{ type: "text", text: "token reminder" }] },
+    { role: "system", content: [{ type: "text", text: "slow command reminder", cache_control: cache }] },
+  ]);
+});
+
 test("runs a request through a stream-json Claude executable with an inherited API key", async () => {
   const root = await mkdtemp(join(tmpdir(), "pi-claude-code-test-"));
   const workingRoot = await realpath(root);
